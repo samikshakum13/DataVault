@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DataVault - AI Resume Extractor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Animated background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, #667eea 0%, #764ba2 25%, #f093fb 50%, #4facfe 75%, #00f2fe 100%);
+            animation: gradientShift 15s ease infinite;
+            z-index: -1;
+        }
+
+        @keyframes gradientShift {
+            0% { transform: translate(0, 0); }
+            50% { transform: translate(-50px, -50px); }
+            100% { transform: translate(0, 0); }
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            margin-bottom: 60px;
+            animation: slideDown 0.8s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .logo {
+            font-size: 48px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #ffffff 0%, #e0e0ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 15px;
+            letter-spacing: -1px;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .tagline {
+            font-size: 20px;
+            color: rgba(255, 255, 255, 0.9);
+            font-weight: 300;
+            letter-spacing: 0.5px;
+            margin-bottom: 10px;
+        }
+
+        .description {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.7);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Main Content */
+        .main-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 25px;
+            padding: 50px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.8s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .section-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: #1a202c;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 5px;
+            height: 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 3px;
+        }
+
+        /* Upload Area */
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 50px;
+            text-align: center;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(240, 147, 251, 0.05) 100%);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-area::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .upload-area:hover::before {
+            left: 100%;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(240, 147, 251, 0.1) 100%);
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(118, 75, 162, 0.2);
+        }
+
+        .upload-icon {
+            font-size: 60px;
+            margin-bottom: 15px;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .upload-text {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1a202c;
+            margin-bottom: 8px;
+        }
+
+        .upload-subtext {
+            font-size: 14px;
+            color: #718096;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        /* Button */
+        .btn-extract {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 18px 50px;
+            font-size: 16px;
+            font-weight: 700;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-top: 30px;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-extract::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.2);
+            transition: left 0.5s ease;
+        }
+
+        .btn-extract:hover::before {
+            left: 100%;
+        }
+
+        .btn-extract:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-extract:active {
+            transform: translateY(-1px);
+        }
+
+        .btn-extract.loading {
+            pointer-events: none;
+            opacity: 0.7;
+        }
+
+        .btn-extract.loading::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            top: 50%;
+            right: 20px;
+            transform: translateY(-50%);
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: translateY(-50%) rotate(360deg); }
+        }
+
+        /* Results Section */
+        .results-section {
+            margin-top: 40px;
+            display: none;
+        }
+
+        .results-section.show {
+            display: block;
+            animation: slideUp 0.6s ease;
+        }
+
+        /* Quality Score */
+        .quality-badge {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.2);
+        }
+
+        .quality-label {
+            font-size: 14px;
+            font-weight: 600;
+            opacity: 0.9;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+
+        .quality-score {
+            font-size: 56px;
+            font-weight: 800;
+            margin-bottom: 10px;
+        }
+
+        .quality-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 15px;
+        }
+
+        .quality-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00f2fe, #4facfe);
+            border-radius: 10px;
+            transition: width 1s ease;
+        }
+
+        /* Entities Grid */
+        .entities-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .entity-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+            border-radius: 15px;
+            padding: 25px;
+            border-left: 5px solid #667eea;
+            transition: all 0.3s ease;
+            animation: fadeInUp 0.6s ease;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .entity-card:nth-child(1) { border-left-color: #667eea; animation-delay: 0.1s; }
+        .entity-card:nth-child(2) { border-left-color: #764ba2; animation-delay: 0.2s; }
+        .entity-card:nth-child(3) { border-left-color: #f093fb; animation-delay: 0.3s; }
+        .entity-card:nth-child(4) { border-left-color: #4facfe; animation-delay: 0.4s; }
+        .entity-card:nth-child(5) { border-left-color: #00f2fe; animation-delay: 0.5s; }
+        .entity-card:nth-child(6) { border-left-color: #43e97b; animation-delay: 0.6s; }
+        .entity-card:nth-child(7) { border-left-color: #fa709a; animation-delay: 0.7s; }
+        .entity-card:nth-child(8) { border-left-color: #fed766; animation-delay: 0.8s; }
+
+        .entity-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .entity-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            font-size: 18px;
+            font-weight: 700;
+            color: #1a202c;
+        }
+
+        .entity-emoji {
+            font-size: 24px;
+        }
+
+        .entity-content {
+            color: #4a5568;
+            font-size: 14px;
+            line-height: 1.6;
+            word-break: break-word;
+        }
+
+        .empty-state {
+            color: #a0aec0;
+            font-style: italic;
+        }
+
+        /* File Info */
+        .file-info {
+            display: flex;
+            gap: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(240, 147, 251, 0.05) 100%);
+            border-radius: 12px;
+            margin-bottom: 25px;
+            font-size: 14px;
+        }
+
+        .file-info-item {
+            flex: 1;
+        }
+
+        .file-info-label {
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            font-size: 12px;
+            letter-spacing: 0.5px;
+        }
+
+        .file-info-value {
+            color: #1a202c;
+            word-break: break-all;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            margin-top: 60px;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 14px;
+            padding: 20px;
+        }
+
+        .footer-links {
+            margin-top: 15px;
+        }
+
+        .footer-links a {
+            color: rgba(255, 255, 255, 0.9);
+            text-decoration: none;
+            margin: 0 15px;
+            transition: all 0.3s ease;
+        }
+
+        .footer-links a:hover {
+            text-decoration: underline;
+            color: white;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .main-card {
+                padding: 30px;
+            }
+
+            .logo {
+                font-size: 36px;
+            }
+
+            .section-title {
+                font-size: 22px;
+            }
+
+            .upload-area {
+                padding: 30px;
+            }
+
+            .upload-icon {
+                font-size: 40px;
+            }
+
+            .entities-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .file-info {
+                flex-direction: column;
+                gap: 15px;
+            }
+        }
+
+        /* Status Message */
+        .status-message {
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: 600;
+            text-align: center;
+            animation: slideDown 0.3s ease;
+        }
+
+        .status-success {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            color: white;
+        }
+
+        .status-error {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <div class="logo">📄 DataVault</div>
+            <div class="tagline">AI-Powered Resume Extractor</div>
+            <div class="description">Extract structured data from resumes instantly using advanced NLP and machine learning</div>
+        </header>
+
+        <!-- Main Card -->
+        <div class="main-card">
+            <!-- Upload Section -->
+            <div class="section-title">Upload Your Resume</div>
+            
+            <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+                <div class="upload-icon">📤</div>
+                <div class="upload-text">Click or drag resume PDF here</div>
+                <div class="upload-subtext">Supports PDF files only • Max 10MB</div>
+            </div>
+
+            <input type="file" id="fileInput" accept=".pdf" />
+
+            <button class="btn-extract" onclick="extractResume()">🚀 Extract Data</button>
+
+            <!-- Status Message -->
+            <div id="statusMessage" class="status-message" style="display: none;"></div>
+
+            <!-- Results Section -->
+            <div id="resultsSection" class="results-section">
+                <!-- File Info -->
+                <div class="file-info">
+                    <div class="file-info-item">
+                        <div class="file-info-label">📁 File</div>
+                        <div class="file-info-value" id="fileName">-</div>
+                    </div>
+                    <div class="file-info-item">
+                        <div class="file-info-label">📄 Pages</div>
+                        <div class="file-info-value" id="filePages">-</div>
+                    </div>
+                </div>
+
+                <!-- Quality Score -->
+                <div class="quality-badge">
+                    <div class="quality-label">Quality Score</div>
+                    <div class="quality-score" id="qualityScore">--</div>
+                    <div class="quality-bar">
+                        <div class="quality-fill" id="qualityFill" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Section Title -->
+                <div class="section-title">Extracted Entities</div>
+
+                <!-- Entities Grid -->
+                <div class="entities-grid" id="entitiesGrid">
+                    <!-- Cards will be inserted here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer>
+            <div>🚀 DataVault - Built with AI & Machine Learning</div>
+            <div class="footer-links">
+                <a href="https://github.com/samikshakum13/DataVault" target="_blank">GitHub</a>
+                <a href="https://linkedin.com/in/samiksha-kumbhalkar-a71279256" target="_blank">LinkedIn</a>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const uploadArea = document.querySelector('.upload-area');
+        const statusMessage = document.getElementById('statusMessage');
+        const resultsSection = document.getElementById('resultsSection');
+        const btn = document.querySelector('.btn-extract');
+
+        // Drag and drop
+        uploadArea.addEventListener('dragover', e => {
+            e.preventDefault();
+            uploadArea.style.borderColor = '#764ba2';
+            uploadArea.style.background = 'linear-gradient(135deg, rgba(102, 126, 234, 0.15) 0%, rgba(240, 147, 251, 0.15) 100%)';
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.style.borderColor = '#667eea';
+            uploadArea.style.background = 'linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(240, 147, 251, 0.05) 100%)';
+        });
+
+        uploadArea.addEventListener('drop', e => {
+            e.preventDefault();
+            uploadArea.style.borderColor = '#667eea';
+            uploadArea.style.background = 'linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(240, 147, 251, 0.05) 100%)';
+            const files = e.dataTransfer.files;
+            if (files.length) {
+                fileInput.files = files;
+                uploadArea.querySelector('.upload-text').textContent = files[0].name;
+            }
+        });
+
+        async function extractResume() {
+            const file = fileInput.files[0];
+            if (!file) {
+                showStatus('❌ Please select a PDF file', 'error');
+                return;
+            }
+
+            btn.classList.add('loading');
+            statusMessage.style.display = 'none';
+            resultsSection.classList.remove('show');
+
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+
+                const response = await fetch('/api/extract', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Extraction failed');
+                }
+
+                displayResults(data);
+                showStatus('✅ Resume extracted successfully!', 'success');
+            } catch (error) {
+                showStatus('❌ Error: ' + error.message, 'error');
+                console.error('Extraction error:', error);
+            } finally {
+                btn.classList.remove('loading');
+            }
+        }
+
+        function displayResults(data) {
+            const entities = data.entities || {};
+            
+            // Update file info
+            document.getElementById('fileName').textContent = data.filename || '-';
+            document.getElementById('filePages').textContent = (data.pages || '-');
+
+            // Update quality score
+            const quality = data.quality_score || 0;
+            const percentScore = Math.round(quality * 100);
+            document.getElementById('qualityScore').textContent = percentScore + '%';
+            document.getElementById('qualityFill').style.width = percentScore + '%';
+
+            // Prepare entity cards
+            const entityEmojis = {
+                'names': '👤',
+                'emails': '✉️',
+                'phones': '📞',
+                'companies': '🏢',
+                'locations': '📍',
+                'skills': '⚡',
+                'years': '📅',
+                'experience': '💼'
+            };
+
+            const entityLabels = {
+                'names': 'Names',
+                'emails': 'Emails',
+                'phones': 'Phones',
+                'companies': 'Companies',
+                'locations': 'Locations',
+                'skills': 'Skills',
+                'years': 'Years',
+                'experience': 'Experience'
+            };
+
+            const grid = document.getElementById('entitiesGrid');
+            grid.innerHTML = '';
+
+            Object.keys(entityEmojis).forEach(key => {
+                const values = Array.isArray(entities[key]) ? entities[key] : (entities[key] ? [entities[key]] : []);
+                const card = document.createElement('div');
+                card.className = 'entity-card';
+                card.innerHTML = `
+                    <div class="entity-header">
+                        <span class="entity-emoji">${entityEmojis[key]}</span>
+                        <span>${entityLabels[key]}</span>
+                    </div>
+                    <div class="entity-content">
+                        ${values.length > 0 
+                            ? values.map(v => `<div>• ${escapeHtml(String(v))}</div>`).join('')
+                            : '<div class="empty-state">No data found</div>'
+                        }
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+
+            resultsSection.classList.add('show');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function showStatus(message, type) {
+            statusMessage.textContent = message;
+            statusMessage.className = `status-message status-${type}`;
+            statusMessage.style.display = 'block';
+            setTimeout(() => statusMessage.style.display = 'none', 5000);
+        }
+
+        // File input change
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files.length) {
+                uploadArea.style.borderColor = '#43e97b';
+                uploadArea.querySelector('.upload-text').textContent = fileInput.files[0].name;
+            }
+        });
+
+        // Allow Enter key to trigger extraction
+        document.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && fileInput.files.length) {
+                extractResume();
+            }
+        });
+    </script>
+</body>
+</html>
