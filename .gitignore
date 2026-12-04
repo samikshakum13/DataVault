@@ -216,3 +216,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# NER training artifacts (regenerate with training/ scripts)
+training/model_output*/
+training/datasets/*.spacy
+training/datasets/real_*.json
