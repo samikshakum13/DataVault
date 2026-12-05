@@ -12,7 +12,7 @@ EMAIL, PHONE and SKILL are **not** model labels. Regex/keyword matching handles 
 |--------|------|----------|
 | Synthetic resumes (`data_gen/`), 6 layouts (A-F) | 240 train / 48 dev | Layout variety, exact auto-generated labels |
 | Real resumes, [DataTurks](https://github.com/DataTurks-Engg/Entity-Recognition-In-Resumes-SpaCy) train split | 199 | Teaches the model to ignore descriptive prose and bullets |
-| Real resumes, DataTurks test split | 20 | **Honest evaluation** (never trained on) |
+| Real resumes, DataTurks test split | 20 | **Evaluation** (never trained on) |
 | Synthetic resumes, 2 unseen layouts (G-H) | 50 | Layout-generalization test |
 
 The DataTurks files are third-party data and are not committed. Download them (step 2).
@@ -56,7 +56,7 @@ cp -r training/model_output/model-best models/resume_ner
 Real-resume per label (F1): PERSON 92.3, ORG 66.1, JOB_TITLE 57.8, GPE 45.1. DATE is 0 on real data only because that dataset labels graduation years, not job date ranges. Dates are covered by the rule-based extractor.
 
 ## History (what was tried)
-1. **v1, synthetic data only:** 96.5 F1 on held-out synthetic layouts, but on a real resume it tagged random fragments of bullet-point sentences (the synthetic data had no prose to ignore). The synthetic score was misleading.
+1. **v1, synthetic data only:** 96.5 F1 on held-out synthetic layouts, but on a real resume it tagged random fragments of bullet-point sentences (the synthetic data had no prose to ignore). The synthetic score did not reflect real-world performance.
 2. **v2, synthetic + real, 8 labels:** garbage tagging fixed; real-resume F1 55. SKILL was ~9 F1, and EMAIL/PHONE were mis-tagged on years and URLs.
 3. **v3, synthetic + real, 5 labels (shipped):** drops the noisy labels, rules own them. Real-resume F1 56.8 vs 54.0 for v2 on the same labels.
 
