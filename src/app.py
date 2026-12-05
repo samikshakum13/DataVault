@@ -60,40 +60,28 @@ class ResumeExtractorApp:
 
             # Clean
             cleaned_text = self.cleaner.clean(text_extracted)
-            # DEBUG: Print first 10 lines to see structure
-            print("\n=== CLEANED TEXT - FIRST 10 LINES ===")
-            debug_lines = cleaned_text.split('\n')[:10]
-            for i, line in enumerate(debug_lines):
-                print(f"Line {i}: '{line}'")
-            print("===================================\n")
             # Extract using NEW smart NER
             entities = self.ner.extract_all(text_extracted)
 
             # Post-process
             for key in entities:
                 if entities[key]:
-                    entities[key] = list(set(entities[key]))
+                    entities[key] = list(dict.fromkeys(entities[key]))
             
-            # SPECIAL: Deduplicate phones (normalize different formats)
+            # Format phones consistently (dedupe already done in ner.py)
             if entities.get('phones'):
-                unique_phones = {}
+                formatted = []
                 for phone in entities['phones']:
-                    # Extract just digits
                     digits = re.sub(r'\D', '', phone)
-                    # Normalize to +91 format if Indian number
-                    if len(digits) == 10:  # 10-digit without country code
-                        normalized = '+91' + digits
-                    elif len(digits) == 12 and digits.startswith('91'):  # 91 + 10 digits
-                        normalized = '+91' + digits[2:]
+                    if len(digits) == 10:
+                        pretty = f"+91 {digits[:5]} {digits[5:]}"
+                    elif len(digits) == 12 and digits.startswith('91'):
+                        pretty = f"+91 {digits[2:7]} {digits[7:]}"
                     else:
-                        normalized = '+' + digits if digits else phone
-                    
-                    # Store only if not seen
-                    if normalized not in unique_phones:
-                        unique_phones[normalized] = phone
-                
-                # Keep the cleanest format (with +91)
-                entities['phones'] = sorted(list(unique_phones.keys()))
+                        pretty = phone.strip()
+                    if pretty not in formatted:
+                        formatted.append(pretty)
+                entities['phones'] = formatted
 
             # Quality score
             quality_score = self.calculate_quality(entities)
@@ -407,13 +395,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-# THIS RUNS ON IMPORT (for Railway)
-if True:  # Always run this for production
-    app = ResumeExtractorApp()
-    demo = app.launch()
-    demo.launch(
-        server_name="0.0.0.0",
-        server_port=int(os.environ.get("PORT", 7860)),
-        share=False
-    )

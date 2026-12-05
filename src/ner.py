@@ -20,6 +20,16 @@ class ResumeNER:
             subprocess.run(["python", "-m", "spacy", "download", "en_core_web_sm"])
             self.nlp = spacy.load("en_core_web_sm")
 
+        # Trained resume NER model (PERSON, ORG, JOB_TITLE, GPE, DATE).
+        # If missing, the system falls back to pure rule-based extraction.
+        self.model = None
+        model_dir = Path(__file__).resolve().parent.parent / "models" / "resume_ner"
+        if model_dir.exists():
+            try:
+                self.model = spacy.load(model_dir)
+            except Exception as e:
+                print(f"Could not load trained NER model ({e}); using rules only.")
+
     # ==================== NAMES ====================
     def extract_names_regex(self, text):
         """Extract names from first 5 lines (where resumes put names)."""
@@ -76,7 +86,12 @@ class ResumeNER:
             r'\+1[\s-]*\d{10}',
 
             # General international format
-            r'\+\d{1,3}[\s-]*\d{7,12}'
+            r'\+\d{1,3}[\s-]*\d{7,12}',
+
+            # US/North America with separators: +1-555-123-4567, 555-123-4567, (555) 987-6543
+            r'\+\d{1,3}[-.\s]\d{3}[-.\s]\d{3}[-.\s]\d{4}',
+            r'\(\d{3}\)\s*\d{3}[-.\s]\d{4}',
+            r'\b\d{3}[-.]\d{3}[-.]\d{4}\b'
         ]
 
         phones = []
@@ -252,64 +267,44 @@ class ResumeNER:
     # ==================== EXTRACT ALL ====================
     # ==================== EXPERIENCE ====================
     def extract_experience(self, text):
-        """Extract work experience - handles PROFESSIONAL EXPERIENCE section."""
-        import re
-        
+        """Extract work history lines of the form 'Title | Company, City | Dates'
+        (pipes or bullets as separators) from the experience section."""
+        section = re.search(
+            r"(?i:PROFESSIONAL\s+EXPERIENCE|WORK\s+EXPERIENCE|EMPLOYMENT\s+HISTORY|EXPERIENCE)\s*\n"
+            r"(.*?)(?=\n[A-Z][A-Z &]{3,}\n|\Z)",
+            text, re.DOTALL,
+        )
+        if not section:
+            return []
+
         experience = []
-        
-        # Find PROFESSIONAL EXPERIENCE or similar section
-        experience_match = re.search(
-            r'(?:PROFESSIONAL\s+EXPERIENCE|WORK\s+EXPERIENCE|EMPLOYMENT\s+HISTORY)',
-            text, 
-            re.IGNORECASE
-        )
-        
-        if not experience_match:
-            return experience
-        
-        # Get text from section start to next major section
-        start_pos = experience_match.start()
-        
-        # Find next section (EDUCATION, SKILLS, etc)
-        next_section = re.search(
-            r'\n(?:EDUCATION|SKILLS|PROJECTS|CERTIFICATIONS|LANGUAGES|CORE\s+COMPETENCIES|ACADEMIC|TECHNICAL)\b',
-            text[start_pos:],
-            re.IGNORECASE
-        )
-        
-        if next_section:
-            experience_text = text[start_pos:start_pos + next_section.start()]
-        else:
-            experience_text = text[start_pos:]
-        
-        # Pattern: Job Title | Company, Location | Date Range
-        # This matches: "Senior Data Scientist | TechCorp Solutions, Mumbai | January 2022 - Present"
-        pattern = r'^([A-Za-z\s]+?)\s*\|\s*([A-Za-z0-9\s&.,]+?)\s*\|\s*([A-Za-z0-9\s\-–—/,]+?)$'
-        
-        matches = re.findall(pattern, experience_text, re.MULTILINE)
-        
-        seen = set()
-        for match in matches:
-            job_title = match[0].strip()
-            company_full = match[1].strip()
-            dates = match[2].strip()
-            
-            # Extract just company name (remove location)
-            company = company_full.split(',')[0].strip() if ',' in company_full else company_full
-            
-            # Filter out garbage
-            if len(job_title) > 4 and len(company) > 2:
-                key = f"{job_title}|{company}"
-                if key not in seen:
-                    exp = f"{job_title} at {company}"
-                    if dates:
-                        exp += f" ({dates})"
-                    experience.append(exp)
-                    seen.add(key)
-        
+        for line in section.group(1).split("\n"):
+            line = line.strip()
+            if not line or line[0] in "-\u2022\uf0b7*" or len(line.split()) > 15:
+                continue
+            parts = [x.strip() for x in re.split(r"\s*[|\u2022]\s*", line)]
+            if len(parts) < 3:
+                continue
+            title, company_loc, dates = parts[0], parts[1], parts[2]
+            company = company_loc.split(",")[0].strip()
+            if len(title) > 4 and len(company) > 2 and re.search(r"(19|20)\d{2}|present", dates, re.I):
+                entry = f"{title} at {company} ({dates})"
+                if entry not in experience:
+                    experience.append(entry)
         return experience[:10]
 
-    def extract_all(self, text):
+    @staticmethod
+    def _dedupe_phones(phones):
+        """Same number written with/without country code counts once; keep the fuller form."""
+        best = {}
+        for ph in phones:
+            digits = re.sub(r"\D", "", ph)
+            key = digits[-10:] if len(digits) >= 10 else digits
+            if key not in best or len(ph) > len(best[key]):
+                best[key] = ph
+        return list(best.values())
+
+    def _extract_all_rules(self, text):
         """Extract entities - WORKS ON ANY RESUME FORMAT."""
 
         # ===== NAMES =====
@@ -399,7 +394,7 @@ class ResumeNER:
         emails = self.extract_emails(text)
 
         # ===== PHONES: REGEX (works ANY format) =====
-        phones = self.extract_phones(text)
+        phones = self._dedupe_phones(self.extract_phones(text))
 
         # ===== COMPANIES: KEYWORD PATTERNS (works ANY format) =====
         companies = self.extract_companies_regex(text)
@@ -423,3 +418,108 @@ class ResumeNER:
             'years': years,
             'experience': experience
         }
+
+    # ==================== HYBRID LAYER ====================
+    _SECTION_WORDS = {"professional summary", "summary", "objective", "career objective",
+                      "skills", "technical skills", "education", "experience", "projects",
+                      "certifications", "profile", "work experience", "languages"}
+    _VENDOR_WORDS = {"apache", "google", "amazon", "microsoft", "ibm"}
+    _EDU_WORDS = ("university", "college", "institute", "school", "academy", "b.tech", "m.tech")
+
+    def _model_entities(self, text):
+        """Run the trained model and return {label: [validated entity strings]}."""
+        found = {"PERSON": [], "ORG": [], "JOB_TITLE": [], "GPE": [], "DATE": []}
+        if self.model is None:
+            return found
+        doc = self.model(text[:100000])
+        skill_words = {s.lower() for s in self._known_skills()}
+        for ent in doc.ents:
+            t = re.sub(r"\s+", " ", ent.text).strip(" ,.;:|-\u2022")
+            if not self._valid_entity(ent.label_, t, skill_words):
+                continue
+            if t.lower() not in [x.lower() for x in found[ent.label_]]:
+                found[ent.label_].append(t)
+        return found
+
+    def _known_skills(self):
+        import inspect
+        src = inspect.getsource(self.extract_skills)
+        return re.findall(r"'([^']+)'", src)
+
+    def _valid_entity(self, label, t, skill_words):
+        """Reject entities that fail basic sanity checks (post-filter)."""
+        words = t.split()
+        if not t or len(t) < 2 or len(words) > 6:
+            return False
+        if "@" in t or "\n" in t or "http" in t.lower() or "linkedin" in t.lower():
+            return False
+        if label in ("ORG", "JOB_TITLE") and t.lower() in self._SECTION_WORDS:
+            return False
+        if label == "PERSON":
+            return 2 <= len(words) <= 4 and not re.search(r"\d", t) and t[0].isupper()
+        if label == "ORG":
+            low = t.lower()
+            return (not re.search(r"\d{3,}", t) and low not in skill_words
+                    and not any(w in low for w in self._EDU_WORDS))
+        if label == "GPE":
+            return not re.search(r"\d", t) and len(words) <= 3 and t.lower() not in skill_words
+        if label == "JOB_TITLE":
+            return not re.search(r"\d", t) and len(words) <= 5
+        if label == "DATE":
+            return bool(re.search(r"(19|20)\d{2}", t))
+        return True
+
+    @staticmethod
+    def _merge_unique(primary, secondary):
+        """Merge two lists case-insensitively; when one entry contains another keep the longer."""
+        out = []
+        for item in list(primary) + list(secondary):
+            low = item.lower()
+            replaced = False
+            for i, existing in enumerate(out):
+                el = existing.lower()
+                if low == el or low in el:
+                    replaced = True
+                    break
+                if el in low:
+                    out[i] = item
+                    replaced = True
+                    break
+            if not replaced:
+                out.append(item)
+        return out
+
+    def extract_all(self, text):
+        """Hybrid extraction: rules for structured fields, trained model for fuzzy ones."""
+        result = self._extract_all_rules(text)
+        if self.model is None:
+            return result
+
+        ents = self._model_entities(text)
+
+        # Name: trust the rule result if present (strict top-of-resume pattern),
+        # otherwise take the first model PERSON found.
+        if not result["names"] and ents["PERSON"]:
+            result["names"] = [ents["PERSON"][0]]
+
+        # Companies / locations: union of rules and model, de-duplicated.
+        # Rule-based company output sometimes picks up skill names; drop those.
+        skill_words = {x.lower() for x in self._known_skills()} | self._VENDOR_WORDS
+        rule_companies = [c for c in result["companies"]
+                          if not all(w.lower() in skill_words for w in c.split())
+                          and c.lower() not in self._SECTION_WORDS]
+        exp_companies = []
+        for entry in result["experience"]:
+            m = re.search(r" at (.+?) \(", entry)
+            if m:
+                exp_companies.append(m.group(1))
+        result["companies"] = self._merge_unique(exp_companies + rule_companies, ents["ORG"])
+        result["locations"] = self._merge_unique(result["locations"], ents["GPE"])
+
+        # Experience: structured rule output stays; if rules found nothing,
+        # fall back to job titles the model detected.
+        if not result["experience"] and ents["JOB_TITLE"]:
+            result["experience"] = ents["JOB_TITLE"][:5]
+
+        return result
+
