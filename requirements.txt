@@ -6,3 +6,6 @@ gradio
 pytest
 requests
 flask
+fastapi
+uvicorn
+python-multipart

@@ -77,7 +77,8 @@ class APIExtractor:
             print("✓ Cleaned text")
             
             # Step 4: Extract entities
-            entities = self.ner.extract_all(cleaned_text)
+            # Use the raw text: the cleaner removes line breaks that extraction depends on
+            entities = self.ner.extract_all(text_extracted)
             print("✓ Extracted entities")
             
             # Step 5: Calculate quality

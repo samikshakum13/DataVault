@@ -304,6 +304,20 @@ class ResumeNER:
                 best[key] = ph
         return list(best.values())
 
+    @staticmethod
+    def _format_phones(phones):
+        """Indian numbers become '+91 XXXXX XXXXX'; other formats are left as written."""
+        out = []
+        for ph in phones:
+            digits = re.sub(r"\D", "", ph)
+            if len(digits) == 10 and digits[0] in "6789":
+                ph = f"+91 {digits[:5]} {digits[5:]}"
+            elif len(digits) == 12 and digits.startswith("91"):
+                ph = f"+91 {digits[2:7]} {digits[7:]}"
+            if ph not in out:
+                out.append(ph)
+        return out
+
     def _extract_all_rules(self, text):
         """Extract entities - WORKS ON ANY RESUME FORMAT."""
 
@@ -394,7 +408,7 @@ class ResumeNER:
         emails = self.extract_emails(text)
 
         # ===== PHONES: REGEX (works ANY format) =====
-        phones = self._dedupe_phones(self.extract_phones(text))
+        phones = self._format_phones(self._dedupe_phones(self.extract_phones(text)))
 
         # ===== COMPANIES: KEYWORD PATTERNS (works ANY format) =====
         companies = self.extract_companies_regex(text)
