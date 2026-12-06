@@ -1,0 +1,7 @@
+-r requirements.txt
+pytest
+pandas
+numpy
+requests
+gradio
+httpx

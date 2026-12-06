@@ -1,11 +1,7 @@
 pdfplumber
-spacy
-pandas
-numpy
-gradio
-pytest
-requests
+spacy>=3.8,<3.9
 flask
+gunicorn
 fastapi
 uvicorn
 python-multipart

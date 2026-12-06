@@ -72,11 +72,21 @@ python app_flask.py            # http://localhost:5000
 python src/api.py              # http://localhost:8000/docs
 ```
 
-**Tests**
+**Tests** (needs the development dependencies)
 
 ```bash
+pip install -r requirements-dev.txt
 pytest tests/ -v               # 15 tests
 ```
+
+**Docker**
+
+```bash
+docker build -t datavault .
+docker run -p 8080:8080 datavault    # http://localhost:8080
+```
+
+The image runs the Flask app under Gunicorn and reads the port from the `PORT` environment variable, so it works unchanged on platforms such as Google Cloud Run.
 
 ## API Usage
 
@@ -116,6 +126,7 @@ DataVault/
 |-- app_flask.py            Flask server (web UI and /api/extract)
 |-- frontend.html           Web interface
 |-- models/resume_ner/      Trained spaCy NER model
+|-- Dockerfile              Container image for deployment
 |-- src/
 |   |-- extract.py          PDF text extraction
 |   |-- clean.py            Text cleaning
@@ -130,7 +141,8 @@ DataVault/
 |-- tests/                  Unit and integration tests
 |-- data/                   Sample resumes and outputs
 |-- docs/                   API, architecture, install and usage guides
-'-- requirements.txt
+|-- requirements.txt        Runtime dependencies
+'-- requirements-dev.txt    Test and development dependencies
 ```
 
 ## Tech Stack
@@ -139,9 +151,10 @@ DataVault/
 |-----------|------------|
 | PDF extraction | pdfplumber |
 | NER | spaCy (custom-trained model, sourced from en_core_web_sm) |
-| Web app | Flask, HTML/CSS/JavaScript |
+| Web app | Flask, Gunicorn, HTML/CSS/JavaScript |
 | API | FastAPI, Uvicorn |
 | Testing | pytest |
+| Packaging | Docker |
 
 ## Limitations
 
@@ -153,7 +166,7 @@ DataVault/
 
 ## Roadmap
 
-- Containerize with Docker and deploy to a cloud platform
+- Deploy the Docker image to a cloud platform
 - Add continuous integration to run the test suite on every push
 - Expand the labeled training data to improve job title and location accuracy
 

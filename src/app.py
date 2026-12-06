@@ -5,7 +5,6 @@ User-friendly resume extraction demo
 Purpose: Let anyone upload a resume PDF and see extracted data instantly
 """
 
-import gradio as gr
 import json
 import tempfile
 import re
