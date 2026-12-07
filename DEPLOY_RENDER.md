@@ -1,44 +1,20 @@
-# Deploy DataVault on Render (Free)
+# Deploying DataVault on Render (free plan)
 
-## Quick Deploy Steps
+The repository contains a `Dockerfile`, so Render builds and runs the same container used everywhere else.
 
-### 1. Go to Render.com
-- Visit https://render.com
-- Sign up with GitHub account
+1. Sign in at https://render.com with GitHub.
+2. New + > Web Service > select the `DataVault` repository.
+3. Settings:
+   - Language: **Docker** (Render detects the Dockerfile)
+   - Branch: `main`
+   - Region: Singapore
+   - Instance type: **Free**
+   - Leave the build and start commands empty (the Dockerfile defines them)
+   - Advanced > Health Check Path: `/health`
+4. Create Web Service. The first build takes several minutes.
+5. Open the `onrender.com` URL when the log says the service is live.
 
-### 2. Create New Web Service
-- Click "New" → "Web Service"
-- Select your DataVault GitHub repo
-- Branch: `main`
-
-### 3. Configure
-- **Name:** datavault (or any name)
-- **Environment:** Python
-- **Build Command:** `pip install -r requirements.txt && python -m spacy download en_core_web_sm`
-- **Start Command:** `python src/app.py`
-- **Free Plan:** Selected automatically
-
-### 4. Deploy
-- Click "Create Web Service"
-- Wait 5-10 minutes for deployment
-- Get your live URL!
-
-## Environment Variables (Auto-set by Render)
-- PORT: 10000 (Render's default)
-- PYTHON_VERSION: 3.13
-
-## Expected Deployment Time
-- First deploy: 5-10 minutes
-- Subsequent redeploys: 2-3 minutes
-
-## Live URL Format
-- `https://datavault-xxxx.onrender.com`
-
-## Notes
-- Free tier sleeps after 15 min inactivity (cold start on next request)
-- Perfect for portfolio/demos
-- Upgrade anytime to paid plan for always-on
-
----
-
-That's it! Your app will be live in minutes! 🚀
+Notes
+- Render redeploys automatically when you push to `main`. There is nothing to redeploy by hand.
+- A free service sleeps after 15 minutes without visitors and wakes on the next request, which takes about a minute.
+- The app reads at most 5 pages per PDF, which keeps memory within the free plan's 512 MB.
