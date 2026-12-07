@@ -18,6 +18,9 @@ from ner import ResumeNER
 from pipeline import DataPipeline
 
 
+# Resumes are short. Reading only the first pages keeps memory low if someone uploads a huge PDF.
+MAX_PAGES = 5
+
 class ResumeExtractorApp:
     """
     Gradio app wrapper for the resume extraction pipeline.
@@ -49,10 +52,11 @@ class ResumeExtractorApp:
             
             with pdfplumber.open(pdf_file) as pdf:
                 page_count = len(pdf.pages)
-                for page in pdf.pages:
+                for page in pdf.pages[:MAX_PAGES]:
                     text = page.extract_text()
                     if text:
                         text_extracted += text + "\n"
+                    page.flush_cache()  # release page data right away
 
             if not text_extracted:
                 return "❌ Could not extract text", "", None

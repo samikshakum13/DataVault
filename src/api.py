@@ -17,6 +17,9 @@ from src.clean import TextCleaner
 from src.ner import ResumeNER
 import pdfplumber
 
+# Resumes are short. Reading only the first pages keeps memory low if someone uploads a huge PDF.
+MAX_PAGES = 5
+
 class APIExtractor:
     """
     API handler for resume extraction.
@@ -59,10 +62,11 @@ class APIExtractor:
             
             with pdfplumber.open(tmp_path) as pdf:
                 page_count = len(pdf.pages)
-                for page in pdf.pages:
+                for page in pdf.pages[:MAX_PAGES]:
                     extracted = page.extract_text()
                     if extracted:
                         text_extracted += extracted + "\n"
+                    page.flush_cache()
             
             if not text_extracted:
                 return {
