@@ -181,6 +181,7 @@
             font-weight: 600;
             color: #1a202c;
             margin-bottom: 8px;
+            overflow-wrap: anywhere;
         }
 
         .upload-subtext {
@@ -313,18 +314,21 @@
 
         /* Entities Grid */
         .entities-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
         }
 
         .entity-card {
             background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
             border-radius: 15px;
-            padding: 25px;
+            padding: 18px 25px;
             border-left: 5px solid #667eea;
             transition: all 0.3s ease;
             animation: fadeInUp 0.6s ease;
+            display: flex;
+            align-items: flex-start;
+            gap: 24px;
         }
 
         @keyframes fadeInUp {
@@ -356,7 +360,7 @@
             display: flex;
             align-items: center;
             gap: 10px;
-            margin-bottom: 15px;
+            flex: 0 0 170px;
             font-size: 18px;
             font-weight: 700;
             color: #1a202c;
@@ -367,11 +371,28 @@
         }
 
         .entity-content {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
             color: #4a5568;
             font-size: 14px;
             line-height: 1.6;
             word-break: break-word;
         }
+
+        .chip {
+            background: rgba(255, 255, 255, 0.85);
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            border-radius: 20px;
+            padding: 4px 14px;
+            color: #2d3748;
+        }
+
+        .entity-lines { width: 100%; }
+        .entity-lines div + div { margin-top: 6px; }
 
         .empty-state {
             color: #a0aec0;
@@ -407,31 +428,6 @@
             word-break: break-all;
         }
 
-        /* Footer */
-        footer {
-            text-align: center;
-            margin-top: 60px;
-            color: rgba(255, 255, 255, 0.7);
-            font-size: 14px;
-            padding: 20px;
-        }
-
-        .footer-links {
-            margin-top: 15px;
-        }
-
-        .footer-links a {
-            color: rgba(255, 255, 255, 0.9);
-            text-decoration: none;
-            margin: 0 15px;
-            transition: all 0.3s ease;
-        }
-
-        .footer-links a:hover {
-            text-decoration: underline;
-            color: white;
-        }
-
         /* Responsive */
         @media (max-width: 768px) {
             .main-card {
@@ -454,8 +450,13 @@
                 font-size: 40px;
             }
 
-            .entities-grid {
-                grid-template-columns: 1fr;
+            .entity-card {
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .entity-header {
+                flex-basis: auto;
             }
 
             .file-info {
@@ -545,14 +546,7 @@
             </div>
         </div>
 
-        <!-- Footer -->
-        <footer>
-            <div>🚀 DataVault - Built with AI & Machine Learning</div>
-            <div class="footer-links">
-                <a href="https://github.com/samikshakum13/DataVault" target="_blank">GitHub</a>
-                <a href="https://linkedin.com/in/samiksha-kumbhalkar-a71279256" target="_blank">LinkedIn</a>
-            </div>
-        </footer>
+        
     </div>
 
     <script>
@@ -670,8 +664,10 @@
                         <span>${entityLabels[key]}</span>
                     </div>
                     <div class="entity-content">
-                        ${values.length > 0 
-                            ? values.map(v => `<div>• ${escapeHtml(String(v))}</div>`).join('')
+                        ${values.length > 0
+                            ? (key === 'experience'
+                                ? `<div class="entity-lines">${values.map(v => `<div>${escapeHtml(String(v))}</div>`).join('')}</div>`
+                                : values.map(v => `<span class="chip">${escapeHtml(String(v))}</span>`).join(''))
                             : '<div class="empty-state">No data found</div>'
                         }
                     </div>
