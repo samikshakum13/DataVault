@@ -210,51 +210,62 @@ class ResumeNER:
         return locations
 
     # ==================== SKILLS ====================
+    _SKILLS = [
+        'python', 'java', 'c++', 'javascript', 'sql', 'r programming', 'r', 'scala', 'go', 'rust',
+        'kotlin', 'vba', 'bash', 'shell', 'perl', 'ruby', 'pandas', 'numpy', 'matplotlib',
+        'seaborn', 'scikit-learn', 'sklearn', 'tensorflow', 'keras', 'pytorch', 'xgboost',
+        'catboost', 'lightgbm', 'spark', 'pyspark', 'hadoop', 'postgresql', 'postgres', 'mysql',
+        'sqlite', 'mongodb', 'cassandra', 'snowflake', 'bigquery', 'redshift', 'oracle',
+        'dynamodb', 'elasticsearch', 'redis', 'hbase', 'tableau', 'power bi', 'looker', 'qlikview',
+        'google data studio', 'excel', 'grafana', 'metabase', 'aws', 'azure', 'gcp',
+        'google cloud', 'docker', 'kubernetes', 'git', 'jenkins', 'terraform', 'airflow', 'dbt',
+        'ci/cd', 'gitlab', 'github', 'bitbucket', 'machine learning', 'deep learning', 'nlp',
+        'computer vision', 'data analysis', 'data science', 'data engineering', 'analytics', 'etl',
+        'elt', 'predictive modeling', 'statistical analysis', 'api', 'rest', 'graphql', 'json',
+        'xml', 'http', 'websocket', 'jira', 'confluence', 'slack', 'salesforce', 'sap', 'linux',
+        'windows', 'unix', 'sql optimization', 'data pipeline', 'business intelligence',
+        'data warehouse',
+    ]
+
+    # Words that are also ordinary English: only counted when written like a skill name
+    _AMBIGUOUS_SKILLS = {"go", "rest", "shell", "rust", "ruby", "perl", "windows", "unix", "slack"}
+
+    _SKILL_ACRONYMS = {"sql", "aws", "gcp", "api", "etl", "elt", "vba", "sap", "http", "xml", "json", "dbt", "rest"}
+
+    _SKILL_CANON = {
+        "power bi": "Power BI", "postgresql": "PostgreSQL", "postgres": "PostgreSQL", "mysql": "MySQL",
+        "mongodb": "MongoDB", "tensorflow": "TensorFlow", "pytorch": "PyTorch", "bigquery": "BigQuery",
+        "github": "GitHub", "gitlab": "GitLab", "scikit-learn": "Scikit-learn", "sklearn": "Scikit-learn",
+        "javascript": "JavaScript", "pyspark": "PySpark", "numpy": "NumPy", "nlp": "NLP", "sqlite": "SQLite",
+        "dynamodb": "DynamoDB", "xgboost": "XGBoost", "lightgbm": "LightGBM", "catboost": "CatBoost",
+        "qlikview": "QlikView", "ci/cd": "CI/CD", "c++": "C++", "r": "R", "r programming": "R",
+        "hbase": "HBase", "sql optimization": "SQL optimization", "google data studio": "Google Data Studio",
+    }
+
+    def _skill_display(self, skill):
+        if skill in self._SKILL_CANON:
+            return self._SKILL_CANON[skill]
+        if skill in self._SKILL_ACRONYMS:
+            return skill.upper()
+        return skill.title()
+
     def extract_skills(self, text):
-        """Extract technical skills using keyword matching."""
-        # Comprehensive tech skills list
-        skills_list = [
-            # Programming Languages
-            'python', 'java', 'c++', 'javascript', 'sql', 'r programming', 'r', 'scala', 'go', 'rust', 'kotlin',
-            'vba', 'bash', 'shell', 'perl', 'ruby',
-            
-            # Data & ML Libraries
-            'pandas', 'numpy', 'matplotlib', 'seaborn', 'scikit-learn', 'sklearn', 'tensorflow', 'keras', 'pytorch',
-            'xgboost', 'catboost', 'lightgbm', 'spark', 'pyspark', 'hadoop',
-            
-            # Databases
-            'postgresql', 'postgres', 'mysql', 'sqlite', 'mongodb', 'cassandra', 'snowflake', 'bigquery', 'redshift',
-            'oracle', 'dynamodb', 'elasticsearch', 'redis', 'hbase',
-            
-            # BI & Visualization
-            'tableau', 'power bi', 'looker', 'qlikview', 'google data studio', 'excel', 'grafana', 'metabase',
-            
-            # Cloud & DevOps
-            'aws', 'azure', 'gcp', 'google cloud', 'docker', 'kubernetes', 'git', 'jenkins', 'terraform',
-            'airflow', 'dbt', 'ci/cd', 'gitlab', 'github', 'bitbucket',
-            
-            # ML & Data Science
-            'machine learning', 'deep learning', 'nlp', 'computer vision', 'data analysis', 'data science',
-            'data engineering', 'analytics', 'etl', 'elt', 'predictive modeling', 'statistical analysis',
-            
-            # APIs & Web
-            'api', 'rest', 'graphql', 'json', 'xml', 'http', 'websocket',
-            
-            # Other Tools
-            'jira', 'confluence', 'slack', 'salesforce', 'sap', 'linux', 'windows', 'unix',
-            'sql optimization', 'data pipeline', 'business intelligence', 'data warehouse'
-        ]
-
-        skills_found = []
-        text_lower = text.lower()
-
-        for skill in skills_list:
-            # Use word boundaries to avoid partial matches
-            pattern = r'\b' + re.escape(skill) + r'\b'
-            if re.search(pattern, text_lower):
-                skills_found.append(skill.title())
-
-        return sorted(list(set(skills_found)))
+        """Find known skills; returns clean display names in order of first appearance."""
+        found = {}
+        for skill in self._SKILLS:
+            if skill == "r":
+                # a bare "R" only counts inside a list: "Python, R, SQL"
+                m = re.search(r"(?:(?<=[,;|•]\s)|(?<=[,;|•]))R(?=\s*(?:[,;|•]|\n|$))", text)
+            elif skill in self._AMBIGUOUS_SKILLS:
+                pat = r"(?<![A-Za-z0-9])(?:" + skill.capitalize() + "|" + skill.upper() + r")(?![A-Za-z0-9])"
+                m = re.search(pat, text)
+            else:
+                m = re.search(r"(?<![A-Za-z0-9])" + re.escape(skill) + r"(?![A-Za-z0-9])", text, re.IGNORECASE)
+            if m:
+                name = self._skill_display(skill)
+                if name not in found or m.start() < found[name]:
+                    found[name] = m.start()
+        return sorted(found, key=found.get)
 
     # ==================== YEARS/DATES ====================
     def extract_years(self, text):
@@ -456,9 +467,7 @@ class ResumeNER:
         return found
 
     def _known_skills(self):
-        import inspect
-        src = inspect.getsource(self.extract_skills)
-        return re.findall(r"'([^']+)'", src)
+        return list(self._SKILLS)
 
     def _valid_entity(self, label, t, skill_words):
         """Reject entities that fail basic sanity checks (post-filter)."""

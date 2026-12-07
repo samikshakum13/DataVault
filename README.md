@@ -76,7 +76,7 @@ python src/api.py              # http://localhost:8000/docs
 
 ```bash
 pip install -r requirements-dev.txt
-pytest tests/ -v               # 15 tests
+pytest tests/ -v               # 20 tests
 ```
 
 **Docker**
@@ -177,7 +177,7 @@ DataVault/
 | 1 | Resume data preparation and PDF text extraction | Complete |
 | 2 | Text cleaning and rule-based entity extraction | Complete |
 | 3 | Processing pipeline, Gradio interface and FastAPI service | Complete |
-| 4 | Test suite (15 tests) and documentation | Complete |
+| 4 | Test suite (20 tests) and documentation | Complete |
 | 5 | Flask web app with custom frontend | Complete |
 | 6 | Custom NER model training and hybrid extraction | Complete |
 | 7 | Containerization and cloud deployment | In progress |
