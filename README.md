@@ -4,6 +4,8 @@ Resume information extraction using a custom-trained spaCy NER model combined wi
 
 Upload a resume PDF and get structured JSON back: name, email, phone, companies, locations, skills and work history.
 
+**Live demo:** https://datavault-jn6d.onrender.com (hosted on Render's free plan, so the first visit after a quiet period takes about a minute to wake up)
+
 ## Overview
 
 Resumes have no fixed layout, so no single technique works for every field. DataVault uses a hybrid approach:
@@ -76,7 +78,7 @@ python src/api.py              # http://localhost:8000/docs
 
 ```bash
 pip install -r requirements-dev.txt
-pytest tests/ -v               # 21 tests
+pytest tests/ -v               # 22 tests
 ```
 
 **Docker**
@@ -86,7 +88,7 @@ docker build -t datavault .
 docker run -p 8080:8080 datavault    # http://localhost:8080
 ```
 
-The image runs the Flask app under Gunicorn and reads the port from the `PORT` environment variable, so it works unchanged on platforms such as Google Cloud Run.
+The image runs the Flask app under Gunicorn and reads the port from the `PORT` environment variable, which hosting platforms such as Render and Google Cloud Run set.
 
 ## API Usage
 
@@ -166,7 +168,7 @@ DataVault/
 
 ## Roadmap
 
-- Deploy the Docker image to a cloud platform
+- Deploy the same Docker image to a major cloud provider such as Google Cloud Run or AWS
 - Add continuous integration to run the test suite on every push
 - Expand the labeled training data to improve job title and location accuracy
 
@@ -177,10 +179,10 @@ DataVault/
 | 1 | Resume data preparation and PDF text extraction | Complete |
 | 2 | Text cleaning and rule-based entity extraction | Complete |
 | 3 | Processing pipeline, Gradio interface and FastAPI service | Complete |
-| 4 | Test suite (21 tests) and documentation | Complete |
+| 4 | Test suite (22 tests) and documentation | Complete |
 | 5 | Flask web app with custom frontend | Complete |
 | 6 | Custom NER model training and hybrid extraction | Complete |
-| 7 | Containerization and cloud deployment | In progress |
+| 7 | Docker packaging and deployment on Render | Complete |
 
 ## Author
 
