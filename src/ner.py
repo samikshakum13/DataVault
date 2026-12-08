@@ -239,7 +239,7 @@ class ResumeNER:
         "javascript": "JavaScript", "pyspark": "PySpark", "numpy": "NumPy", "nlp": "NLP", "sqlite": "SQLite",
         "dynamodb": "DynamoDB", "xgboost": "XGBoost", "lightgbm": "LightGBM", "catboost": "CatBoost",
         "qlikview": "QlikView", "ci/cd": "CI/CD", "c++": "C++", "r": "R", "r programming": "R",
-        "hbase": "HBase", "sql optimization": "SQL optimization", "google data studio": "Google Data Studio",
+        "hbase": "HBase", "dbt": "dbt", "sql optimization": "SQL optimization", "google data studio": "Google Data Studio",
     }
 
     def _skill_display(self, skill):

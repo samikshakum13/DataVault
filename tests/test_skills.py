@@ -33,3 +33,7 @@ def test_ambiguous_names_count_when_written_as_skills(ner):
 def test_bare_r_only_counts_inside_a_list(ner):
     assert "R" not in ner.extract_skills("Worked in the R&D team")
     assert "R" in ner.extract_skills("Skills: Python, R, SQL")
+
+
+def test_dbt_keeps_lowercase_spelling(ner):
+    assert ner.extract_skills("Tools: dbt, Airflow") == ["dbt", "Airflow"]
